@@ -1,0 +1,414 @@
+/* ═══════════════════════════════════════════════════
+   RWL — ROYAL WORLD LEAGUE
+   JAVASCRIPT COMPLETO — Versão 1.0
+═══════════════════════════════════════════════════ */
+
+'use strict';
+
+/* ── DADOS DAS FRANQUIAS ── */
+const FRANCHISES = [
+  // ELITE
+  { name: 'Real São Paulo',        state: 'SP', tier: 'elite',    emoji: '⚜️' },
+  // PREMIUM
+  { name: 'Real Rio de Janeiro',   state: 'RJ', tier: 'premium',  emoji: '⚜️' },
+  { name: 'Real Minas Gerais',     state: 'MG', tier: 'premium',  emoji: '⚜️' },
+  { name: 'Real Bahia',            state: 'BA', tier: 'premium',  emoji: '⚜️' },
+  { name: 'Real Ceará',            state: 'CE', tier: 'premium',  emoji: '⚜️' },
+  { name: 'Real Pernambuco',       state: 'PE', tier: 'premium',  emoji: '⚜️' },
+  { name: 'Real Paraná',           state: 'PR', tier: 'premium',  emoji: '⚜️' },
+  { name: 'Real Santa Catarina',   state: 'SC', tier: 'premium',  emoji: '⚜️' },
+  { name: 'Real Rio Grande do Sul',state: 'RS', tier: 'premium',  emoji: '⚜️' },
+  { name: 'Real Distrito Federal', state: 'DF', tier: 'premium',  emoji: '⚜️' },
+  // GOLD
+  { name: 'Real Maranhão',         state: 'MA', tier: 'gold',     emoji: '⚜️' },
+  { name: 'Real Paraíba',          state: 'PB', tier: 'gold',     emoji: '⚜️' },
+  { name: 'Real Rio Grande do Norte', state: 'RN', tier: 'gold',  emoji: '⚜️' },
+  { name: 'Real Pará',             state: 'PA', tier: 'gold',     emoji: '⚜️' },
+  { name: 'Real Amazonas',         state: 'AM', tier: 'gold',     emoji: '⚜️' },
+  { name: 'Real Goiás',            state: 'GO', tier: 'gold',     emoji: '⚜️' },
+  { name: 'Real Mato Grosso do Sul',state: 'MS', tier: 'gold',    emoji: '⚜️' },
+  { name: 'Real Mato Grosso',      state: 'MT', tier: 'gold',     emoji: '⚜️' },
+  { name: 'Real Espírito Santo',   state: 'ES', tier: 'gold',     emoji: '⚜️' },
+  // EMERGING
+  { name: 'Real Acre',             state: 'AC', tier: 'emerging', emoji: '⚜️' },
+  { name: 'Real Amapá',            state: 'AP', tier: 'emerging', emoji: '⚜️' },
+  { name: 'Real Roraima',          state: 'RR', tier: 'emerging', emoji: '⚜️' },
+  { name: 'Real Rondônia',         state: 'RO', tier: 'emerging', emoji: '⚜️' },
+  { name: 'Real Tocantins',        state: 'TO', tier: 'emerging', emoji: '⚜️' },
+  { name: 'Real Sergipe',          state: 'SE', tier: 'emerging', emoji: '⚜️' },
+  { name: 'Real Alagoas',          state: 'AL', tier: 'emerging', emoji: '⚜️' },
+  { name: 'Real Piauí',            state: 'PI', tier: 'emerging', emoji: '⚜️' },
+];
+
+const TIER_LABELS = {
+  elite:    { pt: '💎 Elite',    en: '💎 Elite'    },
+  premium:  { pt: '🥇 Premium',  en: '🥇 Premium'  },
+  gold:     { pt: '🥈 Gold',     en: '🥈 Gold'     },
+  emerging: { pt: '🥉 Emerging', en: '🥉 Emerging' },
+};
+
+/* ── ESTADO GLOBAL ── */
+let currentLang = 'pt';
+
+/* ══════════════════════════════════════════════
+   INICIALIZAÇÃO
+══════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  initNavbar();
+  initHamburger();
+  initHeroParticles();
+  initCounters();
+  initFranchiseGrid();
+  initFranchiseFilters();
+  initScrollReveal();
+  initContactForm();
+  initBackToTop();
+  initActiveNavLinks();
+  setLang('pt');
+});
+
+/* ══════════════════════════════════════════════
+   LINGUAGEM BILÍNGUE
+══════════════════════════════════════════════ */
+function setLang(lang) {
+  currentLang = lang;
+
+  // Atualizar botões
+  document.getElementById('btnPT').classList.toggle('active', lang === 'pt');
+  document.getElementById('btnEN').classList.toggle('active', lang === 'en');
+
+  // Atualizar todos os elementos com data-pt / data-en
+  document.querySelectorAll('[data-pt]').forEach(el => {
+    const text = el.getAttribute(`data-${lang}`);
+    if (text) {
+      // Preservar elementos filhos (ícones)
+      const icons = el.querySelectorAll('i, span.icon');
+      if (icons.length === 0) {
+        el.textContent = text;
+      } else {
+        // Atualizar apenas o texto, manter ícones
+        const firstChild = el.firstChild;
+        if (firstChild && firstChild.nodeType === Node.TEXT_NODE) {
+          firstChild.textContent = text + ' ';
+        }
+      }
+    }
+  });
+
+  // Atualizar placeholders
+  document.querySelectorAll('[data-placeholder-pt]').forEach(el => {
+    el.placeholder = el.getAttribute(`data-placeholder-${lang}`) || el.placeholder;
+  });
+
+  // Atualizar select options
+  document.querySelectorAll('select option[data-pt]').forEach(opt => {
+    opt.textContent = opt.getAttribute(`data-${lang}`) || opt.textContent;
+  });
+
+  // Atualizar franchise cards
+  renderFranchiseCards(currentFilter || 'all');
+
+  // Atualizar html lang
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+}
+
+/* ══════════════════════════════════════════════
+   NAVBAR — SCROLL
+══════════════════════════════════════════════ */
+function initNavbar() {
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 60);
+  });
+}
+
+/* ══════════════════════════════════════════════
+   HAMBURGER MENU
+══════════════════════════════════════════════ */
+function initHamburger() {
+  const hamburger = document.getElementById('hamburger');
+  const navLinks  = document.getElementById('navLinks');
+
+  hamburger.addEventListener('click', () => {
+    hamburger.classList.toggle('open');
+    navLinks.classList.toggle('open');
+  });
+
+  // Fechar ao clicar em link
+  navLinks.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      hamburger.classList.remove('open');
+      navLinks.classList.remove('open');
+    });
+  });
+
+  // Fechar ao clicar fora
+  document.addEventListener('click', e => {
+    if (!hamburger.contains(e.target) && !navLinks.contains(e.target)) {
+      hamburger.classList.remove('open');
+      navLinks.classList.remove('open');
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════
+   HERO PARTICLES
+══════════════════════════════════════════════ */
+function initHeroParticles() {
+  const container = document.getElementById('particles');
+  if (!container) return;
+
+  const COUNT = 60;
+
+  for (let i = 0; i < COUNT; i++) {
+    const p = document.createElement('div');
+    p.style.cssText = `
+      position: absolute;
+      width: ${Math.random() * 3 + 1}px;
+      height: ${Math.random() * 3 + 1}px;
+      background: rgba(201,168,76,${Math.random() * 0.6 + 0.1});
+      border-radius: 50%;
+      left: ${Math.random() * 100}%;
+      top: ${Math.random() * 100}%;
+      animation: floatParticle ${Math.random() * 8 + 4}s ease-in-out infinite;
+      animation-delay: ${Math.random() * 5}s;
+    `;
+    container.appendChild(p);
+  }
+
+  // Injetar keyframes de partícula
+  if (!document.getElementById('particleStyles')) {
+    const style = document.createElement('style');
+    style.id = 'particleStyles';
+    style.textContent = `
+      @keyframes floatParticle {
+        0%, 100% { transform: translateY(0px) translateX(0px); opacity: 0.3; }
+        33%       { transform: translateY(-20px) translateX(10px); opacity: 0.8; }
+        66%       { transform: translateY(10px) translateX(-8px); opacity: 0.5; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   COUNTER ANIMATION
+══════════════════════════════════════════════ */
+function initCounters() {
+  const counters = document.querySelectorAll('.stat-number[data-target]');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        animateCounter(entry.target);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.5 });
+
+  counters.forEach(c => observer.observe(c));
+}
+
+function animateCounter(el) {
+  const target   = +el.getAttribute('data-target');
+  const duration = 2000;
+  const step     = 16;
+  const increment = target / (duration / step);
+  let current = 0;
+
+  const timer = setInterval(() => {
+    current += increment;
+    if (current >= target) {
+      el.textContent = target.toLocaleString('pt-BR');
+      clearInterval(timer);
+    } else {
+      el.textContent = Math.floor(current).toLocaleString('pt-BR');
+    }
+  }, step);
+}
+
+/* ══════════════════════════════════════════════
+   FRANCHISE GRID
+══════════════════════════════════════════════ */
+let currentFilter = 'all';
+
+function initFranchiseGrid() {
+  renderFranchiseCards('all');
+}
+
+function renderFranchiseCards(filter) {
+  const grid = document.getElementById('franchiseGrid');
+  if (!grid) return;
+
+  const filtered = filter === 'all'
+    ? FRANCHISES
+    : FRANCHISES.filter(f => f.tier === filter);
+
+  grid.innerHTML = filtered.map(f => `
+    <div class="franchise-card reveal" data-tier="${f.tier}">
+      <div class="franchise-emblem">${f.emoji}</div>
+      <div class="franchise-name">${f.name}</div>
+      <div class="franchise-state">${f.state}</div>
+      <span class="franchise-tier tier-${f.tier}-tag">
+        ${TIER_LABELS[f.tier][currentLang]}
+      </span>
+    </div>
+  `).join('');
+
+  // Re-trigger reveal para novos elementos
+  setTimeout(() => {
+    grid.querySelectorAll('.franchise-card').forEach((card, i) => {
+      setTimeout(() => card.classList.add('visible'), i * 40);
+    });
+  }, 50);
+}
+
+function initFranchiseFilters() {
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.getAttribute('data-filter');
+      renderFranchiseCards(currentFilter);
+    });
+  });
+}
+
+/* ══════════════════════════════════════════════
+   SCROLL REVEAL
+══════════════════════════════════════════════ */
+function initScrollReveal() {
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+  // Adicionar classe reveal nos elementos-alvo
+  const targets = [
+    '.pillar-card', '.mvv-card', '.comp-card',
+    '.benefit-item', '.diff-item', '.phase',
+    '.tl-item', '.country-flag', '.section-header',
+    '.about-text', '.mvv-cards', '.investor-hero',
+    '.roi-section', '.investor-cta-block', '.contact-info',
+    '.contact-form', '.investment-table-wrap',
+  ];
+
+  document.querySelectorAll(targets.join(',')).forEach((el, i) => {
+    el.classList.add('reveal');
+    el.style.transitionDelay = `${(i % 5) * 0.08}s`;
+    observer.observe(el);
+  });
+}
+
+/* ══════════════════════════════════════════════
+   ACTIVE NAV LINKS (scroll spy)
+══════════════════════════════════════════════ */
+function initActiveNavLinks() {
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks  = document.querySelectorAll('.nav-links a');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(link => {
+          link.classList.toggle('active',
+            link.getAttribute('href') === `#${entry.target.id}`
+          );
+        });
+      }
+    });
+  }, { threshold: 0.4 });
+
+  sections.forEach(s => observer.observe(s));
+}
+
+/* ══════════════════════════════════════════════
+   CONTACT FORM
+══════════════════════════════════════════════ */
+function initContactForm() {
+  const form    = document.getElementById('contactForm');
+  const success = document.getElementById('formSuccess');
+  if (!form) return;
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+
+    const btn  = form.querySelector('button[type="submit"]');
+    const orig = btn.innerHTML;
+
+    // Loading state
+    btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i>`;
+    btn.disabled = true;
+
+    // Simular envio (2s)
+    await new Promise(r => setTimeout(r, 2000));
+
+    // Sucesso
+    btn.innerHTML = orig;
+    btn.disabled  = false;
+    form.reset();
+    success.classList.add('show');
+
+    setTimeout(() => success.classList.remove('show'), 5000);
+  });
+
+  // Validação visual em tempo real
+  form.querySelectorAll('input[required], textarea[required]').forEach(input => {
+    input.addEventListener('blur', () => {
+      const valid = input.value.trim().length > 0 &&
+        (input.type !== 'email' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value));
+      input.style.borderColor = valid ? 'var(--gold-dark)' : '#ef4444';
+    });
+    input.addEventListener('focus', () => {
+      input.style.borderColor = 'var(--gold)';
+    });
+  });
+}
+
+/* ══════════════════════════════════════════════
+   BACK TO TOP
+══════════════════════════════════════════════ */
+function initBackToTop() {
+  const btn = document.getElementById('backToTop');
+  if (!btn) return;
+
+  window.addEventListener('scroll', () => {
+    btn.classList.toggle('visible', window.scrollY > 400);
+  });
+
+  btn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+/* ══════════════════════════════════════════════
+   SMOOTH SCROLL para âncoras
+══════════════════════════════════════════════ */
+document.querySelectorAll('a[href^="#"]').forEach(link => {
+  link.addEventListener('click', e => {
+    const target = document.querySelector(link.getAttribute('href'));
+    if (target) {
+      e.preventDefault();
+      const offset = 80; // altura do navbar
+      window.scrollTo({
+        top: target.offsetTop - offset,
+        behavior: 'smooth'
+      });
+    }
+  });
+});
+
+/* ══════════════════════════════════════════════
+   PARALLAX SUTIL no Hero
+══════════════════════════════════════════════ */
+window.addEventListener('scroll', () => {
+  const hero = document.querySelector('.hero-content');
+  if (hero && window.scrollY < window.innerHeight) {
+    hero.style.transform = `translateY(${window.scrollY * 0.25}px)`;
+    hero.style.opacity   = 1 - (window.scrollY / (window.innerHeight * 0.8));
+  }
+}, { passive: true });
